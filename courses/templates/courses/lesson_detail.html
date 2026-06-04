@@ -1,0 +1,276 @@
+{% extends 'courses/base.html' %}
+{% block title %}{{ lesson.get_title }}{% endblock %}
+
+{% block breadcrumb %}
+<span class="sep">›</span>
+<span class="cur">{{ lesson.section.get_title }}</span>
+<span class="sep">›</span>
+<span class="cur" style="color:var(--text);font-weight:600;">{{ lesson.get_title }}</span>
+{% endblock %}
+
+{% block extra_style %}
+/* LESSON HEADER */
+.lesson-header {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 32px;
+    margin-bottom: 24px;
+    position: relative;
+    overflow: hidden;
+}
+.lesson-header::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+    background: linear-gradient(180deg, var(--accent), #a371f7);
+    border-radius: 3px 0 0 3px;
+}
+.lesson-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.meta-tag {
+    background: rgba(47,129,247,0.12);
+    border: 1px solid rgba(47,129,247,0.25);
+    color: var(--accent2);
+    font-size: 11px; font-weight: 600;
+    padding: 3px 10px; border-radius: 6px;
+}
+.lesson-header h2 { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.3; margin-bottom: 8px; }
+.lesson-subdesc { font-size: 13.5px; color: var(--text2); line-height: 1.65; }
+
+.present-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    margin-top: 16px;
+    padding: 9px 18px;
+    background: linear-gradient(135deg, #1a5fa8, var(--accent));
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+    font-size: 12.5px; font-weight: 600;
+    box-shadow: 0 4px 14px rgba(47,129,247,0.35);
+    transition: all .2s;
+    border: none; cursor: pointer; font-family: inherit;
+}
+.present-btn:hover { box-shadow: 0 6px 20px rgba(47,129,247,0.5); transform: translateY(-1px); }
+
+/* TABS */
+.tabs-bar {
+    display: flex; gap: 2px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 4px;
+    margin-bottom: 20px;
+    width: fit-content;
+}
+.tab-btn {
+    padding: 8px 18px;
+    background: transparent; border: none;
+    color: var(--text2); font-size: 13px; font-weight: 500;
+    cursor: pointer; font-family: inherit;
+    border-radius: 7px;
+    transition: all .15s;
+    display: flex; align-items: center; gap: 6px;
+}
+.tab-btn:hover { background: var(--bg3); color: var(--text); }
+.tab-btn.active {
+    background: var(--accent);
+    color: white; font-weight: 600;
+    box-shadow: 0 2px 8px rgba(47,129,247,0.4);
+}
+
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+
+/* VIDEO */
+.video-wrap {
+    background: #000;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 16/9;
+    margin-bottom: 12px;
+    border: 1px solid var(--border);
+    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+}
+.video-wrap iframe, .video-wrap video { width: 100%; height: 100%; border: none; display: block; }
+.video-label {
+    font-size: 12px; font-weight: 600; color: var(--text2);
+    margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px;
+}
+
+/* FILES */
+.files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.file-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 18px;
+    text-align: center;
+    text-decoration: none;
+    color: var(--text2);
+    transition: all .2s;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+}
+.file-card:hover {
+    border-color: var(--accent);
+    background: rgba(47,129,247,0.07);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 24px rgba(47,129,247,0.15);
+    color: var(--text);
+}
+.file-icon { font-size: 36px; }
+.file-name { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+.file-type-badge {
+    font-size: 10px; padding: 2px 10px; border-radius: 20px; font-weight: 600;
+}
+.ftb-slides { background: rgba(210,153,34,.15); color: #d29922; border: 1px solid rgba(210,153,34,.25); }
+.ftb-pdf { background: rgba(163,113,247,.15); color: #a371f7; border: 1px solid rgba(163,113,247,.25); }
+.ftb-other { background: var(--bg3); color: var(--text3); border: 1px solid var(--border2); }
+
+/* TEXT CONTENT */
+.text-body {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px 36px;
+    font-size: 14.5px;
+    line-height: 1.9;
+    color: var(--text2);
+}
+.text-body p { margin-bottom: 14px; }
+.text-body strong { color: var(--accent2); font-weight: 600; }
+
+/* NAV */
+.nav-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 32px; }
+.nav-card {
+    flex: 1; max-width: 260px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 18px;
+    text-decoration: none;
+    color: var(--text2);
+    display: flex; align-items: center; gap: 12px;
+    transition: all .15s;
+}
+.nav-card:hover { border-color: var(--accent); background: rgba(47,129,247,0.06); color: var(--text); }
+.nav-card.right { margin-left: auto; flex-direction: row-reverse; text-align: right; }
+.nav-arrow { font-size: 20px; color: var(--text3); flex-shrink: 0; transition: transform .15s; }
+.nav-card:hover .nav-arrow { color: var(--accent); }
+.nav-card.right:hover .nav-arrow { transform: translateX(3px); }
+.nav-card:not(.right):hover .nav-arrow { transform: translateX(-3px); }
+.nav-sub { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; margin-bottom: 3px; }
+.nav-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
+
+/* EMPTY STATES */
+.empty-state { padding: 48px 24px; text-align: center; color: var(--text3); }
+.empty-state .icon { font-size: 40px; margin-bottom: 10px; opacity: .6; }
+.empty-state p { font-size: 13px; }
+{% endblock %}
+
+{% block content %}
+<!-- HEADER -->
+<div class="lesson-header">
+    <div class="lesson-meta">
+        <span class="meta-tag">{{ lesson.section.get_title }}</span>
+    </div>
+    <h2>{{ lesson.get_title }}</h2>
+    {% if lesson.get_description %}
+    <div class="lesson-subdesc">{{ lesson.get_description }}</div>
+    {% endif %}
+    <a href="{% url 'present_mode' lesson.pk %}" class="present-btn" target="_blank">
+        🖥️ {% if lang == 'uz' %}Taqdimot rejimi{% elif lang == 'ru' %}Режим презентации{% else %}Presentation Mode{% endif %}
+    </a>
+</div>
+
+<!-- TABS -->
+{% with has_video=False %}
+<div class="tabs-bar">
+    {% for f in lesson.files.all %}{% if f.file_type == 'video' and forloop.first %}
+    <button class="tab-btn active" onclick="showTab('video',this)">▶ Video</button>
+    {% endif %}{% endfor %}
+
+    <button class="tab-btn {% if not lesson.files.all %}active{% endif %}" onclick="showTab('files',this)">
+        📁 {% if lang == 'uz' %}Fayllar{% elif lang == 'ru' %}Файлы{% else %}Files{% endif %}
+    </button>
+
+    {% if lesson.get_content %}
+    <button class="tab-btn" onclick="showTab('text',this)">
+        📝 {% if lang == 'uz' %}Qo'llanma{% elif lang == 'ru' %}Материал{% else %}Guide{% endif %}
+    </button>
+    {% endif %}
+</div>
+{% endwith %}
+
+<!-- VIDEO TAB -->
+<div id="tab-video" class="tab-pane active">
+    {% for f in lesson.files.all %}{% if f.file_type == 'video' %}
+    <div class="video-label">▶ {{ f.title }}</div>
+    <div class="video-wrap">
+        {% if f.video_url %}
+        <iframe src="{{ f.youtube_embed_url }}" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+        {% elif f.file %}
+        <video controls src="{{ f.file.url }}"></video>
+        {% endif %}
+    </div>
+    {% endif %}{% empty %}
+    <div class="empty-state"><div class="icon">🎬</div><p>{% if lang == 'uz' %}Video qo'shilmagan{% elif lang == 'ru' %}Видео не добавлено{% else %}No video added{% endif %}</p></div>
+    {% endfor %}
+</div>
+
+<!-- FILES TAB -->
+<div id="tab-files" class="tab-pane">
+    <div class="files-grid">
+        {% for f in lesson.files.all %}{% if f.file_type != 'video' and f.file %}
+        <a href="{{ f.file.url }}" target="_blank" class="file-card">
+            <div class="file-icon">{% if f.file_type == 'slides' %}📊{% elif f.file_type == 'pdf' %}📄{% else %}📎{% endif %}</div>
+            <div class="file-name">{{ f.title }}</div>
+            <span class="file-type-badge ftb-{{ f.file_type }}">{{ f.get_file_type_display }}</span>
+        </a>
+        {% endif %}{% empty %}
+        <div class="empty-state" style="grid-column:1/-1"><div class="icon">📁</div><p>{% if lang == 'uz' %}Fayllar qo'shilmagan{% elif lang == 'ru' %}Файлы не добавлены{% else %}No files added{% endif %}</p></div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- TEXT TAB -->
+<div id="tab-text" class="tab-pane">
+    <div class="text-body">{{ lesson.get_content|linebreaks }}</div>
+</div>
+
+<!-- NAVIGATION -->
+<div class="nav-row">
+    {% if prev_lesson %}
+    <a href="{% url 'lesson_detail' prev_lesson.pk %}" class="nav-card">
+        <span class="nav-arrow">←</span>
+        <div><div class="nav-sub">{% if lang == 'uz' %}Oldingi{% elif lang == 'ru' %}Назад{% else %}Previous{% endif %}</div><div class="nav-title">{{ prev_lesson.get_title }}</div></div>
+    </a>
+    {% else %}
+    <a href="{% url 'home' %}" class="nav-card">
+        <span class="nav-arrow">←</span>
+        <div><div class="nav-sub">{% if lang == 'uz' %}Orqaga{% elif lang == 'ru' %}Назад{% else %}Back{% endif %}</div><div class="nav-title">{% if lang == 'uz' %}Bosh sahifa{% elif lang == 'ru' %}Главная{% else %}Home{% endif %}</div></div>
+    </a>
+    {% endif %}
+
+    {% if next_lesson %}
+    <a href="{% url 'lesson_detail' next_lesson.pk %}" class="nav-card right">
+        <span class="nav-arrow">→</span>
+        <div><div class="nav-sub">{% if lang == 'uz' %}Keyingi{% elif lang == 'ru' %}Следующий{% else %}Next{% endif %}</div><div class="nav-title">{{ next_lesson.get_title }}</div></div>
+    </a>
+    {% endif %}
+</div>
+
+<script>
+function showTab(name, btn) {
+    document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    const pane = document.getElementById('tab-' + name);
+    if (pane) pane.classList.add('active');
+    if (btn) btn.classList.add('active');
+}
+// Auto-pick first tab that has content
+document.addEventListener('DOMContentLoaded', () => {
+    const firstBtn = document.querySelector('.tab-btn');
+    if (firstBtn && !document.querySelector('.tab-btn.active')) firstBtn.click();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="{{ lang }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ lesson.get_title }} — Taqdimot</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117; --bg2: #161b22; --bg3: #1c2330;
+            --border: #21293a; --border2: #2d3a4e;
+            --text: #e6edf3; --text2: #8b949e; --text3: #6e7681;
+            --accent: #2f81f7; --accent2: #388bfd;
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+        ::-webkit-scrollbar { width:5px; } ::-webkit-scrollbar-thumb { background:var(--border2); border-radius:10px; }
+
+        /* TOP BAR */
+        .topbar {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 20px;
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 16px; flex-shrink: 0;
+        }
+        .topbar-left { display: flex; align-items: center; gap: 12px; }
+        .close-btn {
+            background: var(--bg3); border: 1px solid var(--border2);
+            color: var(--text2); padding: 6px 14px; border-radius: 7px;
+            cursor: pointer; font-size: 12px; font-family: inherit; font-weight: 500;
+            transition: all .15s; display: flex; align-items: center; gap: 5px;
+        }
+        .close-btn:hover { background: rgba(248,81,73,.1); border-color: #f85149; color: #f85149; }
+        .lesson-info .title { font-size: 13.5px; font-weight: 700; color: var(--text); }
+        .lesson-info .section { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+        .topbar-right { display: flex; align-items: center; gap: 10px; }
+        .lang-row { display: flex; gap: 4px; }
+        .lbtn {
+            background: var(--bg3); border: 1px solid var(--border2);
+            color: var(--text3); padding: 5px 10px; border-radius: 6px;
+            cursor: pointer; font-size: 11px; font-weight: 600; font-family: inherit;
+            transition: all .15s;
+        }
+        .lbtn:hover { background: var(--border); color: var(--text2); }
+        .lbtn.active { background: var(--accent); border-color: var(--accent); color: white; box-shadow: 0 2px 8px rgba(47,129,247,.4); }
+
+        .fs-btn {
+            background: var(--bg3); border: 1px solid var(--border2);
+            color: var(--text2); padding: 6px 12px; border-radius: 7px;
+            cursor: pointer; font-size: 12px; font-family: inherit;
+            transition: all .15s;
+        }
+        .fs-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* TABS */
+        .tabs-bar {
+            background: var(--bg2);
+            border-bottom: 1px solid var(--border);
+            padding: 0 20px;
+            display: flex; gap: 2px; align-items: center;
+            flex-shrink: 0;
+        }
+        .tbtn {
+            padding: 10px 18px; background: none; border: none;
+            color: var(--text3); font-size: 12.5px; font-weight: 500; font-family: inherit;
+            cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px;
+            transition: all .15s; display: flex; align-items: center; gap: 6px;
+        }
+        .tbtn:hover { color: var(--text2); }
+        .tbtn.active { color: var(--accent2); border-bottom-color: var(--accent); font-weight: 700; }
+
+        /* STAGE */
+        .stage { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+        /* VIDEO PANE */
+        #pane-video { flex: 1; display: none; flex-direction: column; padding: 20px 28px; gap: 10px; overflow-y: auto; }
+        #pane-video.active { display: flex; }
+        .video-frame {
+            flex: 1; min-height: 0;
+            background: #000; border-radius: 12px; overflow: hidden;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px rgba(0,0,0,.6);
+        }
+        .video-frame iframe, .video-frame video { width:100%; height:100%; border:none; display:block; }
+        .video-lbl { font-size: 11.5px; font-weight: 600; color: var(--text3); }
+
+        /* TEXT PANE */
+        #pane-text { flex:1; display:none; overflow:hidden; }
+        #pane-text.active { display:flex; flex-direction:column; }
+        .slide-scroll {
+            flex: 1; overflow-y: auto;
+            padding: 48px 80px;
+            background: radial-gradient(ellipse at 50% 0%, rgba(47,129,247,0.05) 0%, transparent 60%);
+        }
+        .slide-content { max-width: 820px; margin: 0 auto; }
+        .slide-content p {
+            font-size: 17px; line-height: 1.95; color: var(--text2);
+            margin-bottom: 16px;
+        }
+        /* Auto-style headings inside linebreaks output */
+        .slide-content p:first-child {
+            font-size: 26px; font-weight: 800; color: var(--text);
+            border-bottom: 1px solid var(--border2); padding-bottom: 16px;
+            margin-bottom: 24px; line-height: 1.3;
+        }
+        .slide-content p strong { color: var(--accent2); }
+
+        /* FILES PANE */
+        #pane-files { flex:1; display:none; padding: 28px; overflow-y:auto; }
+        #pane-files.active { display:block; }
+        .files-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:14px; max-width:900px; margin:0 auto; }
+        .file-card {
+            background: var(--bg2); border: 1px solid var(--border2);
+            border-radius: 14px; padding: 28px 20px;
+            text-align: center; text-decoration: none; color: var(--text2);
+            transition: all .2s; display:flex; flex-direction:column; align-items:center; gap:12px;
+        }
+        .file-card:hover { border-color: var(--accent); background: rgba(47,129,247,.07); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(47,129,247,.2); color: var(--text); }
+        .file-icon { font-size: 40px; }
+        .file-name { font-size: 13px; font-weight: 600; line-height: 1.4; }
+        .file-badge { font-size: 11px; padding: 3px 12px; border-radius: 20px; background: var(--bg3); color: var(--text3); border: 1px solid var(--border2); }
+
+        /* KEYBOARD HINT */
+        .kb-hint {
+            position: fixed; bottom: 14px; right: 18px;
+            display: flex; gap: 8px; align-items: center;
+            font-size: 11px; color: var(--text3);
+        }
+        .kb { background: var(--bg3); border: 1px solid var(--border2); border-radius: 5px; padding: 2px 7px; font-family: monospace; font-size: 11px; color: var(--text3); }
+    </style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+    <div class="topbar-left">
+        <button class="close-btn" onclick="window.close()">✕ {% if lang == 'uz' %}Yopish{% elif lang == 'ru' %}Закрыть{% else %}Close{% endif %}</button>
+        <div class="lesson-info">
+            <div class="title">{{ lesson.get_title }}</div>
+            <div class="section">{{ lesson.section.get_title }}</div>
+        </div>
+    </div>
+    <div class="topbar-right">
+        <div class="lang-row">
+            {% for code, info in languages.items %}
+            <form method="post" action="{% url 'set_language' %}" style="display:inline">
+                {% csrf_token %}
+                <input type="hidden" name="lang" value="{{ code }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="lbtn {% if lang == code %}active{% endif %}">{{ info.flag }} {{ code|upper }}</button>
+            </form>
+            {% endfor %}
+        </div>
+        <button class="fs-btn" onclick="toggleFS()">⛶ {% if lang == 'uz' %}To'liq ekran{% elif lang == 'ru' %}Полный экран{% else %}Fullscreen{% endif %}</button>
+    </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs-bar">
+    {% for f in lesson.files.all %}{% if f.file_type == 'video' and forloop.first %}
+    <button class="tbtn active" onclick="showPane('video',this)">▶&nbsp; Video</button>
+    {% endif %}{% endfor %}
+
+    {% if lesson.get_content %}
+    <button class="tbtn" onclick="showPane('text',this)">
+        📋&nbsp; {% if lang == 'uz' %}Qo'llanma{% elif lang == 'ru' %}Материал{% else %}Guide{% endif %}
+    </button>
+    {% endif %}
+
+    {% for f in lesson.files.all %}{% if f.file_type != 'video' and f.file and forloop.first %}
+    <button class="tbtn" onclick="showPane('files',this)">
+        📁&nbsp; {% if lang == 'uz' %}Fayllar{% elif lang == 'ru' %}Файлы{% else %}Files{% endif %}
+    </button>
+    {% endif %}{% endfor %}
+</div>
+
+<div class="stage">
+    <!-- VIDEO -->
+    <div id="pane-video" class="active">
+        {% for f in lesson.files.all %}{% if f.file_type == 'video' %}
+        <div class="video-lbl">▶ {{ f.title }}</div>
+        <div class="video-frame">
+            {% if f.video_url %}
+            <iframe src="{{ f.youtube_embed_url }}" allowfullscreen allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"></iframe>
+            {% elif f.file %}
+            <video controls src="{{ f.file.url }}" style="width:100%;height:100%;"></video>
+            {% endif %}
+        </div>
+        {% endif %}{% empty %}
+        <div style="flex:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:var(--text3);">
+            <div style="font-size:56px;opacity:.4;">🎬</div>
+            <p>{% if lang == 'uz' %}Video qo'shilmagan{% elif lang == 'ru' %}Видео не добавлено{% else %}No video added{% endif %}</p>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- TEXT -->
+    <div id="pane-text">
+        <div class="slide-scroll">
+            <div class="slide-content">
+                {% if lesson.get_content %}{{ lesson.get_content|linebreaks }}
+                {% else %}
+                <p style="color:var(--text3);font-style:italic;">{% if lang == 'uz' %}Matn qo'shilmagan{% elif lang == 'ru' %}Текст не добавлен{% else %}No text content{% endif %}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- FILES -->
+    <div id="pane-files">
+        <div class="files-grid">
+            {% for f in lesson.files.all %}{% if f.file_type != 'video' and f.file %}
+            <a href="{{ f.file.url }}" target="_blank" class="file-card">
+                <div class="file-icon">{% if f.file_type == 'slides' %}📊{% elif f.file_type == 'pdf' %}📄{% else %}📎{% endif %}</div>
+                <div class="file-name">{{ f.title }}</div>
+                <span class="file-badge">{{ f.get_file_type_display }}</span>
+            </a>
+            {% endif %}{% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="kb-hint">
+    <span class="kb">F11</span> To'liq ekran &nbsp;
+    <span class="kb">Esc</span> Yopish
+</div>
+
+<script>
+function showPane(name, btn) {
+    document.querySelectorAll('[id^="pane-"]').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
+    const pane = document.getElementById('pane-' + name);
+    if (pane) pane.classList.add('active');
+    if (btn) btn.classList.add('active');
+}
+function toggleFS() {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+}
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.fullscreenElement) window.close();
+    if (e.key === 'F11') { e.preventDefault(); toggleFS(); }
+});
+// If no video tab, activate first available
+document.addEventListener('DOMContentLoaded', () => {
+    const active = document.querySelector('[id^="pane-"].active');
+    const hasContent = active && active.innerHTML.trim().length > 50;
+    if (!hasContent) {
+        const firstBtn = document.querySelector('.tbtn');
+        if (firstBtn) firstBtn.click();
+    }
+});
+</script>
+</body>
+</html>
