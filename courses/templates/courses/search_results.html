@@ -1,0 +1,149 @@
+{% extends 'courses/base.html' %}
+{% load courses_tags %}
+{% block title %}
+{% if lang == 'uz' %}Qidiruv: {{ query }}{% elif lang == 'ru' %}Поиск: {{ query }}{% else %}Search: {{ query }}{% endif %}
+{% endblock %}
+
+{% block extra_style %}
+.search-hero {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px 28px;
+    margin-bottom: 24px;
+    display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.06);
+}
+.search-icon { font-size: 28px; flex-shrink: 0; }
+.search-hero-info h2 { font-size: 18px; font-weight: 700; color: var(--text); }
+.search-hero-info p { font-size: 13px; color: var(--text3); margin-top: 3px; }
+
+.search-form-wrap {
+    display: flex; gap: 8px; margin-top: 14px;
+}
+.search-input {
+    flex: 1;
+    padding: 10px 16px;
+    border: 1.5px solid var(--border2);
+    border-radius: 10px;
+    font-size: 14px; font-family: inherit;
+    color: var(--text); outline: none;
+    transition: border-color .15s;
+}
+.search-input:focus { border-color: var(--accent); }
+.search-btn {
+    padding: 10px 20px;
+    background: var(--accent); color: white;
+    border: none; border-radius: 10px;
+    font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+    transition: background .15s;
+    white-space: nowrap;
+}
+.search-btn:hover { background: #0d5bc6; }
+
+.results-count {
+    font-size: 12px; font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase; letter-spacing: .5px;
+    margin-bottom: 12px;
+}
+
+.result-item {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    padding: 18px 22px;
+    text-decoration: none; color: var(--text2);
+    display: flex; align-items: flex-start; gap: 16px;
+    transition: all .15s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.result-item:hover {
+    border-color: #93b8e0; background: #f0f5ff;
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(26,102,204,0.12);
+    transform: translateY(-2px);
+}
+.result-num {
+    width: 36px; height: 36px; flex-shrink: 0;
+    background: linear-gradient(135deg, #1a56a8, var(--accent));
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 800; color: white;
+    box-shadow: 0 4px 10px rgba(26,102,204,0.3);
+}
+.result-body { flex: 1; min-width: 0; }
+.result-section {
+    font-size: 11px; font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase; letter-spacing: .4px;
+    margin-bottom: 4px;
+}
+.result-title { font-size: 14px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+.result-desc { font-size: 12.5px; color: var(--text3); line-height: 1.5; }
+.result-arrow { font-size: 18px; color: var(--text3); flex-shrink: 0; align-self: center; transition: transform .15s; }
+.result-item:hover .result-arrow { transform: translateX(4px); color: var(--accent); }
+
+.empty-search {
+    text-align: center; padding: 60px 20px;
+    color: var(--text3);
+}
+.empty-search .icon { font-size: 52px; margin-bottom: 16px; opacity: .35; }
+.empty-search h3 { font-size: 16px; font-weight: 600; color: var(--text2); margin-bottom: 8px; }
+.empty-search p { font-size: 13px; }
+{% endblock %}
+
+{% block content %}
+<div class="search-hero">
+    <div class="search-icon">🔍</div>
+    <div class="search-hero-info" style="flex:1">
+        <h2>
+            {% if lang == 'uz' %}Qidiruv{% elif lang == 'ru' %}Поиск{% else %}Search{% endif %}
+        </h2>
+        {% if query %}
+        <p>"{{ query }}" — {{ results|length }} {% if lang == 'uz' %}natija{% elif lang == 'ru' %}результат{% else %}result{% endif %}</p>
+        {% endif %}
+        <form method="get" action="{% url 'search' %}" class="search-form-wrap">
+            <input type="text" name="q" value="{{ query }}" placeholder="{% if lang == 'uz' %}Dars yoki bo'lim qidiring...{% elif lang == 'ru' %}Поиск уроков...{% else %}Search lessons...{% endif %}" class="search-input">
+            <button type="submit" class="search-btn">
+                {% if lang == 'uz' %}Qidirish{% elif lang == 'ru' %}Найти{% else %}Search{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+
+{% if query %}
+    {% if results %}
+    <div class="results-count">
+        {% if lang == 'uz' %}{{ results|length }} ta natija topildi{% elif lang == 'ru' %}Найдено {{ results|length }} результатов{% else %}{{ results|length }} results found{% endif %}
+    </div>
+    {% for lesson in results %}
+    <a href="{% url 'lesson_detail' lesson.pk %}" class="result-item">
+        <div class="result-num">{{ forloop.counter }}</div>
+        <div class="result-body">
+            <div class="result-section">{{ lesson.section|title_lang:lang }}</div>
+            <div class="result-title">{{ lesson|title_lang:lang }}</div>
+            {% if lesson|desc_lang:lang %}
+            <div class="result-desc">{{ lesson|desc_lang:lang }}</div>
+            {% endif %}
+        </div>
+        <span class="result-arrow">›</span>
+    </a>
+    {% endfor %}
+    {% else %}
+    <div class="empty-search">
+        <div class="icon">🔍</div>
+        <h3>{% if lang == 'uz' %}Natija topilmadi{% elif lang == 'ru' %}Ничего не найдено{% else %}No results found{% endif %}</h3>
+        <p>{% if lang == 'uz' %}"{{ query }}" bo'yicha hech narsa topilmadi. Boshqa so'z bilan urinib ko'ring.{% elif lang == 'ru' %}По запросу "{{ query }}" ничего не найдено.{% else %}No results for "{{ query }}". Try different keywords.{% endif %}</p>
+    </div>
+    {% endif %}
+{% else %}
+<div class="empty-search">
+    <div class="icon">🔍</div>
+    <h3>{% if lang == 'uz' %}Qidiruv{% elif lang == 'ru' %}Поиск{% else %}Search{% endif %}</h3>
+    <p>{% if lang == 'uz' %}Dars yoki bo'lim nomini kiriting{% elif lang == 'ru' %}Введите название урока или раздела{% else %}Enter a lesson or section name{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

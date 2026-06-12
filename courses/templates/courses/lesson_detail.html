@@ -1,181 +1,422 @@
 {% extends 'courses/base.html' %}
-{% block title %}{{ lesson.get_title }}{% endblock %}
+{% load courses_tags %}
+{% block title %}{{ lesson|title_lang:lang }}{% endblock %}
 
-{% block breadcrumb %}
-<span class="sep">›</span>
-<span class="cur">{{ lesson.section.get_title }}</span>
-<span class="sep">›</span>
-<span class="cur" style="color:var(--text);font-weight:600;">{{ lesson.get_title }}</span>
+{% block topbar_center %}
+<span style="font-size:18px;flex-shrink:0">📋</span>
+<div class="topbar-section-info">
+    <div class="topbar-section-name">{{ lesson.section|title_lang:lang }}</div>
+    <div class="topbar-progress">{{ lesson_index }} of {{ section_total }}</div>
+</div>
+{% endblock %}
+
+{% block topbar_nav %}
+{% if prev_lesson %}
+<a href="{% url 'lesson_detail' prev_lesson.pk %}" class="topbar-nav-btn" title="Previous">‹</a>
+{% else %}
+<span class="topbar-nav-btn disabled">‹</span>
+{% endif %}
+{% if next_lesson %}
+<a href="{% url 'lesson_detail' next_lesson.pk %}" class="topbar-nav-btn next-btn" title="Next">›</a>
+{% else %}
+<span class="topbar-nav-btn disabled next-btn">›</span>
+{% endif %}
 {% endblock %}
 
 {% block extra_style %}
-/* LESSON HEADER */
+/* ── LESSON HEADER ── */
 .lesson-header {
-    background: var(--bg2);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 28px 32px;
+    background: linear-gradient(135deg, #0f2847 0%, #1a4a88 60%, #1564c0 100%);
+    border-radius: 16px;
+    padding: 32px 36px;
     margin-bottom: 24px;
     position: relative;
     overflow: hidden;
+    box-shadow: 0 8px 32px rgba(15,40,71,0.28);
 }
-.lesson-header::before {
+.lesson-header::after {
     content: '';
-    position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
-    background: linear-gradient(180deg, var(--accent), #a371f7);
-    border-radius: 3px 0 0 3px;
+    position: absolute; right: -40px; top: -40px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(255,255,255,0.07) 0%, transparent 70%);
+    pointer-events: none;
 }
-.lesson-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.lesson-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
 .meta-tag {
-    background: rgba(47,129,247,0.12);
-    border: 1px solid rgba(47,129,247,0.25);
-    color: var(--accent2);
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.25);
+    color: #93c5fd;
     font-size: 11px; font-weight: 600;
-    padding: 3px 10px; border-radius: 6px;
+    padding: 4px 12px; border-radius: 20px;
+    letter-spacing: .3px;
 }
-.lesson-header h2 { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1.3; margin-bottom: 8px; }
-.lesson-subdesc { font-size: 13.5px; color: var(--text2); line-height: 1.65; }
-
+.lesson-header h2 {
+    font-size: 24px; font-weight: 800;
+    color: #ffffff;
+    line-height: 1.3; margin-bottom: 10px;
+}
+.lesson-subdesc {
+    font-size: 13.5px; color: rgba(255,255,255,0.7);
+    line-height: 1.65;
+}
 .present-btn {
     display: inline-flex; align-items: center; gap: 7px;
-    margin-top: 16px;
-    padding: 9px 18px;
-    background: linear-gradient(135deg, #1a5fa8, var(--accent));
+    margin-top: 20px;
+    padding: 10px 20px;
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
     color: white;
-    border-radius: 8px;
+    border-radius: 9px;
     text-decoration: none;
     font-size: 12.5px; font-weight: 600;
-    box-shadow: 0 4px 14px rgba(47,129,247,0.35);
+    backdrop-filter: blur(4px);
     transition: all .2s;
-    border: none; cursor: pointer; font-family: inherit;
+    cursor: pointer; font-family: inherit;
 }
-.present-btn:hover { box-shadow: 0 6px 20px rgba(47,129,247,0.5); transform: translateY(-1px); }
+.present-btn:hover {
+    background: rgba(255,255,255,0.25);
+    border-color: rgba(255,255,255,0.5);
+    transform: translateY(-1px);
+}
 
-/* TABS */
+/* ── TABS ── */
 .tabs-bar {
-    display: flex; gap: 2px;
+    display: flex; gap: 0;
     background: var(--bg2);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 4px;
-    margin-bottom: 20px;
-    width: fit-content;
+    border-radius: 12px;
+    padding: 5px;
+    margin-bottom: 22px;
+    width: 100%;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
 }
 .tab-btn {
-    padding: 8px 18px;
+    flex: 1;
+    padding: 9px 16px;
     background: transparent; border: none;
-    color: var(--text2); font-size: 13px; font-weight: 500;
+    color: var(--text3); font-size: 13px; font-weight: 500;
     cursor: pointer; font-family: inherit;
-    border-radius: 7px;
+    border-radius: 8px;
     transition: all .15s;
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.tab-btn:hover { background: var(--bg3); color: var(--text); }
+.tab-btn:hover { background: var(--bg3); color: var(--text2); }
 .tab-btn.active {
     background: var(--accent);
     color: white; font-weight: 600;
-    box-shadow: 0 2px 8px rgba(47,129,247,0.4);
+    box-shadow: 0 2px 10px rgba(26,122,232,0.4);
 }
-
 .tab-pane { display: none; }
 .tab-pane.active { display: block; }
 
-/* VIDEO */
+/* ── VIDEO ── */
 .video-wrap {
     background: #000;
-    border-radius: 12px;
+    border-radius: 14px;
     overflow: hidden;
     aspect-ratio: 16/9;
     margin-bottom: 12px;
-    border: 1px solid var(--border);
-    box-shadow: 0 8px 32px rgba(0,0,0,.5);
+    box-shadow: 0 8px 32px rgba(0,0,0,.25);
 }
-.video-wrap iframe, .video-wrap video { width: 100%; height: 100%; border: none; display: block; }
+.video-wrap iframe, .video-wrap video { width:100%; height:100%; border:none; display:block; }
 .video-label {
-    font-size: 12px; font-weight: 600; color: var(--text2);
-    margin-bottom: 8px;
+    font-size: 12px; font-weight: 600; color: var(--text3);
+    margin-bottom: 10px;
     display: flex; align-items: center; gap: 6px;
+    text-transform: uppercase; letter-spacing: .4px;
 }
 
-/* FILES */
-.files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+/* ── FILES ── */
+.files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px,1fr)); gap: 12px; }
 .file-card {
     background: var(--bg2);
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 22px 18px;
-    text-align: center;
-    text-decoration: none;
+    border-radius: 14px;
+    padding: 24px 18px;
+    text-align: center; text-decoration: none;
     color: var(--text2);
     transition: all .2s;
     display: flex; flex-direction: column; align-items: center; gap: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
 }
 .file-card:hover {
-    border-color: var(--accent);
-    background: rgba(47,129,247,0.07);
-    transform: translateY(-3px);
-    box-shadow: 0 8px 24px rgba(47,129,247,0.15);
+    border-color: #93b8e0; background: #f0f5ff;
+    transform: translateY(-4px);
+    box-shadow: 0 10px 24px rgba(26,102,204,0.15);
     color: var(--text);
 }
-.file-icon { font-size: 36px; }
+.file-icon { font-size: 38px; }
 .file-name { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
-.file-type-badge {
-    font-size: 10px; padding: 2px 10px; border-radius: 20px; font-weight: 600;
-}
-.ftb-slides { background: rgba(210,153,34,.15); color: #d29922; border: 1px solid rgba(210,153,34,.25); }
-.ftb-pdf { background: rgba(163,113,247,.15); color: #a371f7; border: 1px solid rgba(163,113,247,.25); }
-.ftb-other { background: var(--bg3); color: var(--text3); border: 1px solid var(--border2); }
+.file-type-badge { font-size: 10px; padding: 2px 10px; border-radius: 20px; font-weight: 600; }
+.ftb-slides { background: rgba(230,81,0,.1); color:#e65100; border:1px solid rgba(230,81,0,.2); }
+.ftb-pdf { background: rgba(124,58,237,.1); color:#7c3aed; border:1px solid rgba(124,58,237,.2); }
+.ftb-other { background:var(--bg3); color:var(--text3); border:1px solid var(--border2); }
 
-/* TEXT CONTENT */
+/* ── TEXT BODY ── */
 .text-body {
     background: var(--bg2);
+    border-radius: 16px;
+    padding: 0;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    overflow: hidden;
     border: 1px solid var(--border);
-    border-radius: 12px;
-    padding: 32px 36px;
-    font-size: 14.5px;
-    line-height: 1.9;
-    color: var(--text2);
 }
-.text-body p { margin-bottom: 14px; }
-.text-body strong { color: var(--accent2); font-weight: 600; }
+.text-body-inner {
+    padding: 36px 42px;
+}
+.text-body p {
+    font-size: 15px;
+    line-height: 1.95;
+    color: var(--text2);
+    margin-bottom: 18px;
+}
+.text-body p:first-child {
+    font-size: 16px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.8;
+    padding: 20px 24px;
+    background: linear-gradient(135deg, #eef4ff, #f5f0ff);
+    border-radius: 10px;
+    border-left: 4px solid var(--accent);
+    margin-bottom: 24px;
+}
+.text-body p:last-child { margin-bottom: 0; }
+.text-body strong { color: var(--accent); font-weight: 700; }
 
-/* NAV */
-.nav-row { display: flex; justify-content: space-between; gap: 14px; margin-top: 32px; }
+/* ── NAV ── */
+.nav-row { display:flex; justify-content:space-between; gap:14px; margin-top:32px; }
 .nav-card {
-    flex: 1; max-width: 260px;
+    flex:1; max-width:280px;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px 20px;
+    text-decoration: none; color: var(--text2);
+    display: flex; align-items: center; gap: 14px;
+    transition: all .18s;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+}
+.nav-card:hover {
+    border-color: #93b8e0;
+    background: #f0f5ff;
+    color: var(--text);
+    box-shadow: 0 6px 20px rgba(26,102,204,0.13);
+    transform: translateY(-2px);
+}
+.nav-card.right { margin-left:auto; flex-direction:row-reverse; text-align:right; }
+.nav-arrow {
+    width: 36px; height: 36px; flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; color: var(--text3);
+    transition: all .18s;
+}
+.nav-card:hover .nav-arrow { background: var(--accent); border-color: var(--accent); color: white; }
+.nav-sub { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; font-weight: 700; margin-bottom: 4px; }
+.nav-title { font-size: 13px; font-weight: 600; line-height: 1.35; color: var(--text); }
+
+/* ── SLIDES VIEWER ── */
+.slides-viewer-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+}
+.slides-viewer-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    background: linear-gradient(90deg, #eef4ff, #f8faff);
+    border-bottom: 1px solid var(--border);
+}
+.slides-viewer-title { font-size: 13px; font-weight: 700; color: var(--text); display: flex; align-items: center; gap: 7px; }
+.slides-dl-btn {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 6px 14px;
+    background: var(--accent);
+    color: white; font-size: 12px; font-weight: 600;
+    border-radius: 8px; text-decoration: none;
+    transition: background .15s;
+}
+.slides-dl-btn:hover { background: #0d5bc6; }
+.pptx-inline { padding: 18px; background: var(--bg); }
+.pptx-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+}
+.pptx-card {
     background: var(--bg2);
     border: 1px solid var(--border);
     border-radius: 12px;
-    padding: 14px 18px;
-    text-decoration: none;
-    color: var(--text2);
+    padding: 20px;
+    transition: box-shadow .2s, border-color .2s;
+}
+.pptx-card:hover { box-shadow: 0 6px 20px rgba(26,102,204,0.12); border-color: #93b8e0; }
+.pptx-card-num {
+    font-size: 10px; font-weight: 700; color: var(--text3);
+    text-transform: uppercase; letter-spacing: .6px; margin-bottom: 8px;
+}
+.pptx-card-title {
+    font-size: 14px; font-weight: 700; color: var(--accent);
+    margin-bottom: 10px; line-height: 1.4;
+}
+.pptx-card-body p {
+    font-size: 12px; color: var(--text2); line-height: 1.7; margin-bottom: 5px;
+}
+.pptx-card-body p:last-child { margin-bottom: 0; }
+.pptx-error { color: #c00; font-size: 12px; padding: 12px; }
+.pdf-viewer-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    margin-bottom: 14px;
+}
+.pdf-iframe {
+    width: 100%; height: 600px;
+    border: none; display: block;
+}
+
+/* ── EMPTY ── */
+.empty-state { padding: 52px 24px; text-align:center; color:var(--text3); }
+.empty-state .icon { font-size: 44px; margin-bottom: 12px; opacity:.4; }
+.empty-state p { font-size: 13px; }
+
+/* ── QUIZ ── */
+.quiz-wrap {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+}
+.quiz-header {
+    padding: 20px 28px;
+    background: linear-gradient(90deg, #eef4ff, #f8faff);
+    border-bottom: 1px solid var(--border);
     display: flex; align-items: center; gap: 12px;
+}
+.quiz-header-icon { font-size: 22px; }
+.quiz-header-info h3 { font-size: 15px; font-weight: 700; color: var(--text); }
+.quiz-header-info p { font-size: 12px; color: var(--text3); margin-top: 2px; }
+
+.quiz-body { padding: 24px 28px; }
+
+.question-block {
+    margin-bottom: 28px;
+    padding-bottom: 28px;
+    border-bottom: 1px solid var(--border);
+}
+.question-block:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+.question-num {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 24px; height: 24px;
+    background: var(--accent); color: white;
+    border-radius: 50%; font-size: 11px; font-weight: 700;
+    margin-right: 8px; flex-shrink: 0;
+}
+.question-text {
+    font-size: 15px; font-weight: 600; color: var(--text);
+    line-height: 1.5; margin-bottom: 16px;
+    display: flex; align-items: flex-start; gap: 0;
+}
+.options-list { display: flex; flex-direction: column; gap: 10px; }
+.option-label {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all .15s;
+    font-size: 13.5px; color: var(--text2);
+    user-select: none;
+}
+.option-label:hover { border-color: var(--accent); background: #f0f5ff; color: var(--text); }
+.option-label input[type="radio"] { display: none; }
+.option-label.selected { border-color: var(--accent); background: #e8f0fe; color: var(--text); font-weight: 500; }
+.option-label.correct { border-color: #2e7d32; background: #e8f5e9; color: #1b5e20; font-weight: 600; }
+.option-label.wrong { border-color: #c62828; background: #ffebee; color: #b71c1c; }
+.opt-letter {
+    width: 26px; height: 26px; flex-shrink: 0;
+    border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    background: var(--bg3);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--text3);
     transition: all .15s;
 }
-.nav-card:hover { border-color: var(--accent); background: rgba(47,129,247,0.06); color: var(--text); }
-.nav-card.right { margin-left: auto; flex-direction: row-reverse; text-align: right; }
-.nav-arrow { font-size: 20px; color: var(--text3); flex-shrink: 0; transition: transform .15s; }
-.nav-card:hover .nav-arrow { color: var(--accent); }
-.nav-card.right:hover .nav-arrow { transform: translateX(3px); }
-.nav-card:not(.right):hover .nav-arrow { transform: translateX(-3px); }
-.nav-sub { font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: .5px; font-weight: 600; margin-bottom: 3px; }
-.nav-title { font-size: 12.5px; font-weight: 600; line-height: 1.35; color: var(--text); }
+.option-label.selected .opt-letter { background: var(--accent); border-color: var(--accent); color: white; }
+.option-label.correct .opt-letter { background: #2e7d32; border-color: #2e7d32; color: white; }
+.option-label.wrong .opt-letter { background: #c62828; border-color: #c62828; color: white; }
 
-/* EMPTY STATES */
-.empty-state { padding: 48px 24px; text-align: center; color: var(--text3); }
-.empty-state .icon { font-size: 40px; margin-bottom: 10px; opacity: .6; }
-.empty-state p { font-size: 13px; }
+.quiz-actions {
+    margin-top: 28px; padding-top: 24px;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    flex-wrap: wrap;
+}
+.quiz-submit-btn {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #1a56a8, var(--accent));
+    color: white; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 700;
+    cursor: pointer; font-family: inherit;
+    transition: opacity .15s;
+    box-shadow: 0 4px 14px rgba(26,86,168,0.35);
+}
+.quiz-submit-btn:hover { opacity: .88; }
+.quiz-submit-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+.quiz-result {
+    display: none;
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-size: 14px; font-weight: 600;
+    align-items: center; gap: 10px;
+}
+.quiz-result.show { display: flex; }
+.quiz-result.pass { background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20; }
+.quiz-result.fail { background: #fff3e0; border: 1px solid #ffcc80; color: #e65100; }
+.quiz-retry-btn {
+    padding: 10px 20px;
+    background: var(--bg3);
+    border: 1.5px solid var(--border2);
+    color: var(--text2);
+    border-radius: 9px; font-size: 13px; font-weight: 600;
+    cursor: pointer; font-family: inherit;
+    transition: all .15s;
+}
+.quiz-retry-btn:hover { background: var(--bg); border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 768px) {
+    .lesson-header { padding: 22px 20px; }
+    .lesson-header h2 { font-size: 18px; }
+    .tabs-bar { width: 100%; }
+    .tab-btn { font-size: 12px; padding: 8px 10px; }
+    .text-body-inner { padding: 22px 20px; }
+    .text-body p:first-child { font-size: 14px; padding: 14px 16px; }
+    .files-grid { grid-template-columns: repeat(auto-fill, minmax(140px,1fr)); }
+    .nav-row { gap: 10px; }
+    .nav-card { padding: 12px 14px; gap: 10px; }
+    .nav-card.right { max-width: none; }
+}
 {% endblock %}
 
 {% block content %}
 <!-- HEADER -->
 <div class="lesson-header">
     <div class="lesson-meta">
-        <span class="meta-tag">{{ lesson.section.get_title }}</span>
+        <span class="meta-tag">{{ lesson.section|title_lang:lang }}</span>
     </div>
-    <h2>{{ lesson.get_title }}</h2>
-    {% if lesson.get_description %}
-    <div class="lesson-subdesc">{{ lesson.get_description }}</div>
+    <h2>{{ lesson|title_lang:lang }}</h2>
+    {% if lesson|desc_lang:lang %}
+    <div class="lesson-subdesc">{{ lesson|desc_lang:lang }}</div>
     {% endif %}
     <a href="{% url 'present_mode' lesson.pk %}" class="present-btn" target="_blank">
         🖥️ {% if lang == 'uz' %}Taqdimot rejimi{% elif lang == 'ru' %}Режим презентации{% else %}Presentation Mode{% endif %}
@@ -189,20 +430,27 @@
     <button class="tab-btn active" onclick="showTab('video',this)">▶ Video</button>
     {% endif %}{% endfor %}
 
-    <button class="tab-btn {% if not lesson.files.all %}active{% endif %}" onclick="showTab('files',this)">
+    <button class="tab-btn {% if not lesson.files.all and not lesson|content_lang:lang %}active{% endif %}" onclick="showTab('files',this)">
         📁 {% if lang == 'uz' %}Fayllar{% elif lang == 'ru' %}Файлы{% else %}Files{% endif %}
     </button>
 
-    {% if lesson.get_content %}
-    <button class="tab-btn" onclick="showTab('text',this)">
+    {% if lesson|content_lang:lang %}
+    <button class="tab-btn {% if not lesson.files.all %}active{% endif %}" onclick="showTab('text',this)">
         📝 {% if lang == 'uz' %}Qo'llanma{% elif lang == 'ru' %}Материал{% else %}Guide{% endif %}
+    </button>
+    {% endif %}
+
+    {% if lesson.quiz.questions.exists %}
+    <button class="tab-btn" onclick="showTab('quiz',this)">
+        🧪 {% if lang == 'uz' %}Test{% elif lang == 'ru' %}Тест{% else %}Quiz{% endif %}
+        <span style="background:rgba(26,125,232,0.15);color:var(--accent);font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;margin-left:2px">{{ lesson.quiz.questions.count }}</span>
     </button>
     {% endif %}
 </div>
 {% endwith %}
 
 <!-- VIDEO TAB -->
-<div id="tab-video" class="tab-pane active">
+<div id="tab-video" class="tab-pane">
     {% for f in lesson.files.all %}{% if f.file_type == 'video' %}
     <div class="video-label">▶ {{ f.title }}</div>
     <div class="video-wrap">
@@ -218,31 +466,100 @@
 </div>
 
 <!-- FILES TAB -->
-<div id="tab-files" class="tab-pane">
-    <div class="files-grid">
-        {% for f in lesson.files.all %}{% if f.file_type != 'video' and f.file %}
+<div id="tab-files" class="tab-pane {% if not lesson|content_lang:lang %}active{% endif %}">
+    {% for f in lesson.files.all %}{% if f.file_type != 'video' and f.file %}
+        {% if f.file_type == 'slides' %}
+        <div class="slides-viewer-wrap">
+            <div class="slides-viewer-header">
+                <span class="slides-viewer-title">📊 {{ f.title }}</span>
+                <a href="{{ f.file.url }}" download class="slides-dl-btn">
+                    ⬇ {% if lang == 'uz' %}Yuklab olish{% elif lang == 'ru' %}Скачать{% else %}Download{% endif %}
+                </a>
+            </div>
+            <div class="pptx-inline">{{ f|pptx_slides_html }}</div>
+        </div>
+        {% elif f.file_type == 'pdf' %}
+        <div class="pdf-viewer-wrap">
+            <div class="slides-viewer-header">
+                <span class="slides-viewer-title">📄 {{ f.title }}</span>
+                <a href="{{ f.file.url }}" download class="slides-dl-btn">⬇ {% if lang == 'uz' %}Yuklab olish{% elif lang == 'ru' %}Скачать{% else %}Download{% endif %}</a>
+            </div>
+            <iframe src="{{ f.file.url }}" class="pdf-iframe" title="{{ f.title }}"></iframe>
+        </div>
+        {% else %}
+        <div class="files-grid" style="margin-top:8px">
         <a href="{{ f.file.url }}" target="_blank" class="file-card">
-            <div class="file-icon">{% if f.file_type == 'slides' %}📊{% elif f.file_type == 'pdf' %}📄{% else %}📎{% endif %}</div>
+            <div class="file-icon">📎</div>
             <div class="file-name">{{ f.title }}</div>
-            <span class="file-type-badge ftb-{{ f.file_type }}">{{ f.get_file_type_display }}</span>
+            <span class="file-type-badge ftb-other">{{ f.get_file_type_display }}</span>
         </a>
-        {% endif %}{% empty %}
-        <div class="empty-state" style="grid-column:1/-1"><div class="icon">📁</div><p>{% if lang == 'uz' %}Fayllar qo'shilmagan{% elif lang == 'ru' %}Файлы не добавлены{% else %}No files added{% endif %}</p></div>
-        {% endfor %}
-    </div>
+        </div>
+        {% endif %}
+    {% endif %}{% empty %}
+    <div class="empty-state"><div class="icon">📁</div><p>{% if lang == 'uz' %}Fayllar qo'shilmagan{% elif lang == 'ru' %}Файлы не добавлены{% else %}No files added{% endif %}</p></div>
+    {% endfor %}
 </div>
 
 <!-- TEXT TAB -->
-<div id="tab-text" class="tab-pane">
-    <div class="text-body">{{ lesson.get_content|linebreaks }}</div>
+<div id="tab-text" class="tab-pane {% if lesson|content_lang:lang and not lesson.files.all %}active{% endif %}">
+    <div class="text-body"><div class="text-body-inner">{{ lesson|content_lang:lang|linebreaks }}</div></div>
 </div>
+
+<!-- QUIZ TAB -->
+{% if lesson.quiz.questions.exists %}
+<div id="tab-quiz" class="tab-pane">
+    <div class="quiz-wrap">
+        <div class="quiz-header">
+            <span class="quiz-header-icon">🧪</span>
+            <div class="quiz-header-info">
+                <h3>{{ lesson.quiz.get_title }}</h3>
+                <p>{{ lesson.quiz.questions.count }} {% if lang == 'uz' %}ta savol{% elif lang == 'ru' %}вопросов{% else %}questions{% endif %}</p>
+            </div>
+        </div>
+        <div class="quiz-body">
+            <form id="quizForm">
+                {% for q in lesson.quiz.questions.all %}
+                <div class="question-block" data-correct="{{ q.correct }}">
+                    <div class="question-text">
+                        <span class="question-num">{{ forloop.counter }}</span>
+                        {{ q.get_text }}{% comment %}uses default 'uz'{% endcomment %}
+                    </div>
+                    <div class="options-list">
+                        {% with opts=q.options %}
+                        {% for letter, text in opts %}
+                        <label class="option-label" onclick="selectOption(this)">
+                            <input type="radio" name="q{{ q.pk }}" value="{{ letter }}">
+                            <span class="opt-letter">{{ letter|upper }}</span>
+                            <span>{{ text }}</span>
+                        </label>
+                        {% endfor %}
+                        {% endwith %}
+                    </div>
+                </div>
+                {% endfor %}
+                <div class="quiz-actions">
+                    <div class="quiz-result" id="quizResult"></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button type="button" class="quiz-submit-btn" id="quizSubmitBtn" onclick="submitQuiz()">
+                            {% if lang == 'uz' %}Tekshirish{% elif lang == 'ru' %}Проверить{% else %}Check Answers{% endif %}
+                        </button>
+                        <button type="button" class="quiz-retry-btn" id="quizRetryBtn" style="display:none" onclick="retryQuiz()">
+                            {% if lang == 'uz' %}Qayta urinish{% elif lang == 'ru' %}Повторить{% else %}Retry{% endif %}
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
 
 <!-- NAVIGATION -->
 <div class="nav-row">
     {% if prev_lesson %}
     <a href="{% url 'lesson_detail' prev_lesson.pk %}" class="nav-card">
         <span class="nav-arrow">←</span>
-        <div><div class="nav-sub">{% if lang == 'uz' %}Oldingi{% elif lang == 'ru' %}Назад{% else %}Previous{% endif %}</div><div class="nav-title">{{ prev_lesson.get_title }}</div></div>
+        <div><div class="nav-sub">{% if lang == 'uz' %}Oldingi{% elif lang == 'ru' %}Назад{% else %}Previous{% endif %}</div><div class="nav-title">{{ prev_lesson|title_lang:lang }}</div></div>
     </a>
     {% else %}
     <a href="{% url 'home' %}" class="nav-card">
@@ -254,7 +571,7 @@
     {% if next_lesson %}
     <a href="{% url 'lesson_detail' next_lesson.pk %}" class="nav-card right">
         <span class="nav-arrow">→</span>
-        <div><div class="nav-sub">{% if lang == 'uz' %}Keyingi{% elif lang == 'ru' %}Следующий{% else %}Next{% endif %}</div><div class="nav-title">{{ next_lesson.get_title }}</div></div>
+        <div><div class="nav-sub">{% if lang == 'uz' %}Keyingi{% elif lang == 'ru' %}Следующий{% else %}Next{% endif %}</div><div class="nav-title">{{ next_lesson|title_lang:lang }}</div></div>
     </a>
     {% endif %}
 </div>
@@ -272,5 +589,64 @@ document.addEventListener('DOMContentLoaded', () => {
     const firstBtn = document.querySelector('.tab-btn');
     if (firstBtn && !document.querySelector('.tab-btn.active')) firstBtn.click();
 });
+
+// Quiz
+function selectOption(label) {
+    const block = label.closest('.question-block');
+    block.querySelectorAll('.option-label').forEach(l => l.classList.remove('selected'));
+    label.classList.add('selected');
+    label.querySelector('input[type="radio"]').checked = true;
+}
+
+function submitQuiz() {
+    const blocks = document.querySelectorAll('.question-block');
+    let correct = 0, answered = 0;
+    blocks.forEach(block => {
+        const selected = block.querySelector('.option-label.selected');
+        const rightAnswer = block.dataset.correct;
+        const opts = block.querySelectorAll('.option-label');
+        opts.forEach(opt => {
+            const val = opt.querySelector('input').value;
+            if (val === rightAnswer) opt.classList.add('correct');
+        });
+        if (selected) {
+            answered++;
+            const val = selected.querySelector('input').value;
+            if (val === rightAnswer) { correct++; }
+            else { selected.classList.add('wrong'); }
+        }
+        opts.forEach(opt => opt.style.pointerEvents = 'none');
+    });
+    const total = blocks.length;
+    const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+    const resultEl = document.getElementById('quizResult');
+    const pass = pct >= 60;
+    resultEl.className = 'quiz-result show ' + (pass ? 'pass' : 'fail');
+    const labels = {
+        uz: { score: `${correct}/${total} to'g'ri — ${pct}%`, pass: 'Tabriklaymiz! Testdan o'tdingiz.', fail: 'Ko'proq o'qib, qayta urining.' },
+        ru: { score: `${correct}/${total} правильных — ${pct}%`, pass: 'Поздравляем! Тест пройден.', fail: 'Изучите материал и попробуйте снова.' },
+        en: { score: `${correct}/${total} correct — ${pct}%`, pass: 'Great job! You passed the quiz.', fail: 'Study the material and try again.' }
+    };
+    const lang = document.documentElement.lang || 'uz';
+    const l = labels[lang] || labels['uz'];
+    resultEl.innerHTML = `<span style="font-size:20px">${pass ? '🎉' : '📚'}</span> ${l.score} — ${pass ? l.pass : l.fail}`;
+    document.getElementById('quizSubmitBtn').disabled = true;
+    document.getElementById('quizRetryBtn').style.display = 'inline-block';
+}
+
+function retryQuiz() {
+    document.querySelectorAll('.question-block').forEach(block => {
+        block.querySelectorAll('.option-label').forEach(opt => {
+            opt.classList.remove('selected', 'correct', 'wrong');
+            opt.style.pointerEvents = '';
+            opt.querySelector('input').checked = false;
+        });
+    });
+    const resultEl = document.getElementById('quizResult');
+    resultEl.className = 'quiz-result';
+    resultEl.innerHTML = '';
+    document.getElementById('quizSubmitBtn').disabled = false;
+    document.getElementById('quizRetryBtn').style.display = 'none';
+}
 </script>
 {% endblock %}

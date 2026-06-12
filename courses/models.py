@@ -92,3 +92,61 @@ class LessonFile(models.Model):
         else:
             return url
         return f"https://www.youtube.com/embed/{video_id}"
+
+
+class Quiz(models.Model):
+    lesson = models.OneToOneField(Lesson, on_delete=models.CASCADE, related_name='quiz', verbose_name="Dars")
+    title_uz = models.CharField(max_length=200, default="Test", verbose_name="Sarlavha (UZ)")
+    title_ru = models.CharField(max_length=200, blank=True, default="Тест", verbose_name="Sarlavha (RU)")
+    title_en = models.CharField(max_length=200, blank=True, default="Quiz", verbose_name="Sarlavha (EN)")
+
+    class Meta:
+        verbose_name = "Test"
+        verbose_name_plural = "Testlar"
+
+    def __str__(self):
+        return f"Test: {self.lesson.title_uz}"
+
+    def get_title(self, lang='uz'):
+        return getattr(self, f'title_{lang}') or self.title_uz
+
+
+class Question(models.Model):
+    CORRECT_CHOICES = [('a', 'A'), ('b', 'B'), ('c', 'C'), ('d', 'D')]
+
+    quiz = models.ForeignKey(Quiz, on_delete=models.CASCADE, related_name='questions', verbose_name="Test")
+    text_uz = models.TextField(verbose_name="Savol (UZ)")
+    text_ru = models.TextField(blank=True, verbose_name="Savol (RU)")
+    text_en = models.TextField(blank=True, verbose_name="Savol (EN)")
+    opt_a_uz = models.CharField(max_length=300, verbose_name="A javob (UZ)")
+    opt_a_ru = models.CharField(max_length=300, blank=True, verbose_name="A javob (RU)")
+    opt_a_en = models.CharField(max_length=300, blank=True, verbose_name="A javob (EN)")
+    opt_b_uz = models.CharField(max_length=300, verbose_name="B javob (UZ)")
+    opt_b_ru = models.CharField(max_length=300, blank=True, verbose_name="B javob (RU)")
+    opt_b_en = models.CharField(max_length=300, blank=True, verbose_name="B javob (EN)")
+    opt_c_uz = models.CharField(max_length=300, blank=True, verbose_name="C javob (UZ, ixtiyoriy)")
+    opt_c_ru = models.CharField(max_length=300, blank=True, verbose_name="C javob (RU)")
+    opt_c_en = models.CharField(max_length=300, blank=True, verbose_name="C javob (EN)")
+    opt_d_uz = models.CharField(max_length=300, blank=True, verbose_name="D javob (UZ, ixtiyoriy)")
+    opt_d_ru = models.CharField(max_length=300, blank=True, verbose_name="D javob (RU)")
+    opt_d_en = models.CharField(max_length=300, blank=True, verbose_name="D javob (EN)")
+    correct = models.CharField(max_length=1, choices=CORRECT_CHOICES, verbose_name="To'g'ri javob")
+    order = models.PositiveIntegerField(default=0, verbose_name="Tartib")
+
+    class Meta:
+        ordering = ['order']
+        verbose_name = "Savol"
+        verbose_name_plural = "Savollar"
+
+    def __str__(self):
+        return f"{self.quiz} — {self.text_uz[:60]}"
+
+    def get_text(self, lang='uz'):
+        return getattr(self, f'text_{lang}') or self.text_uz
+
+    def get_option(self, letter, lang='uz'):
+        val = getattr(self, f'opt_{letter}_{lang}', '')
+        return val or getattr(self, f'opt_{letter}_uz', '')
+
+    def options(self, lang='uz'):
+        return [(l, self.get_option(l, lang)) for l in ['a', 'b', 'c', 'd'] if self.get_option(l, lang)]
